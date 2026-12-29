@@ -1,4 +1,4 @@
-const SPREADSHEET_ID = '1uzuwITkauxcMdrJgS9qTKQydz7JAiMt6u2wgt6WGf3s';
+const SPREADSHEET_ID = 'SPREADSHEET_ID';
 const APPOINTMENTS_SHEET = 'Appointments';
 const HOLIDAYS_SHEET = 'Holidays';
 const TIME_ZONE = 'Asia/Bangkok';
