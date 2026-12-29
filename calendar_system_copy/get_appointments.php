@@ -4,7 +4,7 @@ header('Content-Type: application/json');
 error_reporting(0);
 $month = isset($_GET['month']) ? intval($_GET['month']) : date('n');
 $year = isset($_GET['year']) ? intval($_GET['year']) : date('Y');
-$conn = new mysqli('192.168.1.253', 'pth', 'Pth@4532', 'hos');
+$conn = new mysqli('host', 'user', 'password', 'hos');
 $conn->set_charset('utf8');
 $data = [];
 $sql = "
