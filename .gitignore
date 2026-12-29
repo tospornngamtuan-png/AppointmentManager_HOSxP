@@ -1,0 +1,7 @@
+.env
+__pycache__/
+build/
+dist/
+*.spec
+logs/
+manager_state.json

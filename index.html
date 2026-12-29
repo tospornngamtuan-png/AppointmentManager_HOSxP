@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ปฏิทินนัดหมายคนไข้</title>
+  <style>
+    :root {
+      font-family: Arial, "Noto Sans Thai", sans-serif;
+      color: #233044;
+      background: #f5f7fa;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 18px;
+      background: linear-gradient(135deg, #edf4ff 0%, #eef6fc 52%, #f2effc 100%);
+    }
+    button, select, input { font: inherit; }
+    button { cursor: pointer; }
+    .ambient-background {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 14% 12%, rgba(104, 162, 232, .34), transparent 38%),
+        radial-gradient(ellipse at 88% 84%, rgba(163, 145, 226, .28), transparent 36%);
+    }
+    .ambient-background::before {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(77, 119, 168, .14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(77, 119, 168, .14) 1px, transparent 1px),
+        repeating-linear-gradient(135deg, transparent 0 72px, rgba(77, 119, 168, .1) 73px 74px, transparent 75px 146px);
+      background-size: 42px 42px, 42px 42px, 100% 100%;
+      content: '';
+    }
+    .ambient-particle {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(69, 133, 207, .52);
+      box-shadow: 0 0 18px rgba(69, 133, 207, .42);
+      animation: ambient-float 12s ease-in-out infinite;
+    }
+    .ambient-particle-one { top: 18%; left: 9%; animation-delay: -2s; }
+    .ambient-particle-two { top: 30%; right: 12%; width: 5px; height: 5px; animation-delay: -7s; }
+    .ambient-particle-three { bottom: 20%; left: 18%; width: 6px; height: 6px; animation-delay: -4s; }
+    .ambient-particle-four { right: 23%; bottom: 13%; width: 4px; height: 4px; animation-delay: -9s; }
+    @keyframes ambient-float {
+      0%, 100% { transform: translate3d(0, 0, 0); opacity: .38; }
+      50% { transform: translate3d(18px, -24px, 0); opacity: .82; }
+    }
+    .layout {
+      position: relative;
+      z-index: 1;
+      max-width: 1500px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .panel {
+      background: rgba(255, 255, 255, .8);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, .78);
+      border-radius: 20px;
+      box-shadow: 0 12px 38px rgba(53, 87, 128, .12);
+      padding: 20px;
+    }
+    .heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: 1.4rem; margin: 0; text-align: center; flex: 1; }
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    select, .button {
+      border: 1px solid #d5dfeb;
+      border-radius: 8px;
+      padding: 8px 11px;
+      background: #f5f8fc;
+      color: #233044;
+    }
+    .button-primary {
+      border: 0;
+      color: #fff;
+      background: #1976d2;
+      font-weight: 600;
+    }
+    .button-primary:hover { background: #125fae; }
+    .button-secondary { color: #1976d2; background: #e3f2fd; border: 0; }
+    .button-secondary:hover { background: #bbdefb; }
+    .back-button { visibility: hidden; }
+    .calendar-table.calendar-enter {
+      animation: calendar-fade-in .45s ease both;
+    }
+    .calendar-enter tbody tr {
+      animation: calendar-row-in .4s ease both;
+    }
+    @keyframes calendar-fade-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes calendar-row-in {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    [hidden] { display: none !important; }
+    .loading-indicator {
+      display: grid;
+      gap: 8px;
+      max-width: 430px;
+      margin: 0 auto 12px;
+      padding: 10px 14px;
+      border: 1px solid #dce8f5;
+      border-radius: 10px;
+      background: #f7fbff;
+      color: #34516e;
+      font-size: .94rem;
+    }
+    .loading-heading {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .loading-spinner {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 17px;
+      border: 2px solid #c8dff5;
+      border-top-color: #1976d2;
+      border-radius: 50%;
+      animation: loading-spin .8s linear infinite;
+    }
+    .loading-message { flex: 1; }
+    .loading-elapsed { color: #607080; white-space: nowrap; font-size: .85rem; }
+    .loading-track {
+      height: 4px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: #dce8f5;
+    }
+    .loading-track::after {
+      display: block;
+      width: 35%;
+      height: 100%;
+      border-radius: inherit;
+      background: #1976d2;
+      content: '';
+      animation: loading-progress 1.35s ease-in-out infinite;
+    }
+    @keyframes loading-spin { to { transform: rotate(360deg); } }
+    @keyframes loading-progress {
+      from { transform: translateX(-110%); }
+      to { transform: translateX(310%); }
+    }
+    #saveStatus.loading::before {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      margin-right: 7px;
+      border: 2px solid #c8dff5;
+      border-top-color: #1976d2;
+      border-radius: 50%;
+      content: '';
+      vertical-align: -2px;
+      animation: loading-spin .8s linear infinite;
+    }
+    button:disabled { cursor: wait; opacity: .65; }
+    @media (prefers-reduced-motion: reduce) {
+      .loading-spinner, .loading-track::after, #saveStatus.loading::before {
+        animation-duration: 2.5s;
+      }
+      .calendar-table.calendar-enter, .calendar-enter tbody tr { animation: none; }
+      .ambient-particle { animation: none; }
+    }
+    #status {
+      min-height: 24px;
+      margin: 0 0 8px;
+      text-align: center;
+      color: #607080;
+    }
+    #status.error { color: #c62828; }
+    .calendar-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 5px;
+    }
+    .calendar-table th {
+      padding: 8px 2px;
+      border-radius: 9px;
+      background: #f1f5f9;
+    }
+    .calendar-table td {
+      position: relative;
+      height: 100px;
+      padding: 6px 4px;
+      vertical-align: top;
+      text-align: center;
+      border: 1px solid #e0e7ef;
+      border-radius: 11px;
+      background: #fcfcfd;
+      cursor: pointer;
+    }
+    .calendar-table td.calendar-popup-open { z-index: 2; }
+    .calendar-table td:hover { box-shadow: 0 2px 8px rgba(31, 38, 135, .1); }
+    .calendar-table td.empty { border: 0; background: transparent; cursor: default; }
+    .calendar-day { font-size: 1.08rem; font-weight: 700; }
+    .calendar-count { margin-top: 3px; color: #1976d2; }
+    .calendar-holiday { background: #ffeaea !important; color: #c62828; }
+    .calendar-govholiday { background: #fff3e0 !important; color: #e07800; }
+    .calendar-specialday { background: #e3f2fd !important; color: #1976d2; }
+    .calendar-today { outline: 2px solid #64a7e8; outline-offset: -2px; }
+    .holiday-label {
+      margin-top: 3px;
+      overflow-wrap: anywhere;
+      font-size: .79rem;
+      font-weight: 700;
+    }
+    .calendar-popup-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(25, 38, 56, .16);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      transition: opacity .22s ease;
+    }
+    .calendar-popup-backdrop.open { opacity: 1; }
+    .calendar-popup-backdrop.closing {
+      opacity: 0;
+      -webkit-backdrop-filter: blur(0);
+      backdrop-filter: blur(0);
+    }
+    .calendar-popup {
+      position: relative;
+      width: max-content;
+      min-width: 190px;
+      max-width: min(360px, calc(100vw - 32px));
+      max-height: min(80vh, 600px);
+      overflow-y: auto;
+      padding: 14px;
+      border-radius: 14px;
+      background: #fff;
+      color: #233044;
+      box-shadow: 0 12px 40px rgba(20, 32, 48, .24);
+      text-align: left;
+      cursor: default;
+      opacity: 0;
+      transform: scale(.9);
+      transition: opacity .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1);
+    }
+    .calendar-popup-backdrop.open .calendar-popup {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .calendar-popup-backdrop.closing .calendar-popup {
+      opacity: 0;
+      transform: scale(.88);
+    }
+    .calendar-popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .calendar-popup h3 {
+      margin: 0;
+      font-size: 1rem;
+      animation: popup-content-in .32s cubic-bezier(.2, .8, .2, 1) both;
+    }
+    .calendar-popup-close {
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #40536a;
+      font-size: 1.3rem;
+      line-height: 1;
+      transition: background .16s ease, transform .16s ease;
+    }
+    .calendar-popup-close:hover {
+      background: #e2eaf3;
+      transform: scale(1.08);
+    }
+    .calendar-popup ul { margin: 0; padding-left: 20px; }
+    .calendar-popup li {
+      animation: popup-content-in .3s cubic-bezier(.2, .8, .2, 1) both;
+    }
+    @keyframes popup-content-in {
+      from { opacity: 0; transform: translateY(9px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .calendar-popup-backdrop, .calendar-popup {
+        transition: none;
+      }
+      .calendar-popup h3, .calendar-popup li {
+        animation: none;
+        opacity: 1;
+      }
+      .calendar-popup-close { transition: none; }
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-top: 1px solid rgba(99, 129, 164, .2);
+      border-radius: 12px;
+      background: rgba(242, 247, 253, .8);
+    }
+    .legend h2 { margin: 0 4px 0 0; font-size: 1.08rem; }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0;
+      white-space: nowrap;
+    }
+    .swatch {
+      width: 21px;
+      height: 21px;
+      flex: 0 0 21px;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+    }
+    .swatch-weekend { background: #ffeaea; border-color: #ffcdd2; }
+    .swatch-government { background: #fff3e0; border-color: #ffb74d; }
+    .swatch-special { background: #e3f2fd; border-color: #90caf9; }
+    .swatch-today { background: #e3f2fd; border-color: #64a7e8; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(0, 0, 0, .45);
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: 92vh;
+      overflow: auto;
+      padding: 20px;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, .2);
+    }
+    .modal-card h2 { margin: 0 0 14px; font-size: 1.2rem; }
+    .auth-row, .modal-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .auth-row { margin-bottom: 10px; }
+    .auth-row input, .holiday-row input {
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid #ccd5df;
+      border-radius: 7px;
+    }
+    #adminCode { flex: 1 1 130px; }
+    #modalYear { flex: 0 0 105px; }
+    #holidayRows {
+      max-height: 42vh;
+      overflow: auto;
+      padding: 8px;
+      border: 1px dashed #d5dce5;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+    .holiday-row { display: flex; gap: 7px; margin-bottom: 7px; }
+    .holiday-row input[type="date"] { flex: 0 0 150px; }
+    .holiday-row input[type="text"] { flex: 1; }
+    .delete-row {
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 9px;
+      color: #fff;
+      background: #e53935;
+    }
+    .modal-actions { justify-content: flex-end; margin-top: 12px; }
+    #saveStatus { min-height: 20px; margin: 8px 0 0; color: #607080; }
+    #saveStatus.error { color: #c62828; }
+    @media (max-width: 850px) {
+      body { padding: 10px; }
+      .calendar-table { border-spacing: 3px; }
+      .calendar-table td { height: 88px; }
+    }
+    @media (max-width: 520px) {
+      body { padding: 5px; }
+      .panel { padding: 12px 7px; border-radius: 12px; }
+      h1 { font-size: 1.15rem; }
+      .heading { margin-bottom: 12px; }
+      .controls { gap: 6px; }
+      .controls button, .controls select { padding: 7px 8px; font-size: .9rem; }
+      .calendar-table { border-spacing: 2px; font-size: .85rem; }
+      .calendar-table th { padding: 6px 0; }
+      .calendar-table td { height: 74px; padding: 4px 1px; border-radius: 7px; }
+      .calendar-count { font-size: .82rem; }
+      .holiday-label { font-size: .68rem; }
+      .holiday-row input[type="date"] { flex-basis: 132px; }
+      .legend {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+      }
+      .legend h2 { margin: 0 0 2px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-background" aria-hidden="true">
+    <span class="ambient-particle ambient-particle-one"></span>
+    <span class="ambient-particle ambient-particle-two"></span>
+    <span class="ambient-particle ambient-particle-three"></span>
+    <span class="ambient-particle ambient-particle-four"></span>
+  </div>
+  <main class="layout">
+    <section class="panel">
+      <header class="heading">
+        <button class="button back-button" type="button" aria-hidden="true">&larr; กลับหน้าหลัก</button>
+        <h1>ปฏิทินนัดหมายคนไข้</h1>
+        <span class="back-button" aria-hidden="true">กลับหน้าหลัก</span>
+      </header>
+      <div class="controls">
+        <button id="prevMonth" class="button button-secondary" type="button">&#8592; เดือนก่อน</button>
+        <select id="monthSelect" aria-label="เลือกเดือน"></select>
+        <select id="yearSelect" aria-label="เลือกปี"></select>
+        <select id="clinicSelect" aria-label="เลือกคลินิก">
+          <option value="all">ทุกคลินิก</option>
+        </select>
+        <button id="editHolidaysBtn" class="button button-primary" type="button">แก้ไขวันหยุด</button>
+        <button id="nextMonth" class="button button-secondary" type="button">เดือนถัดไป &#8594;</button>
+      </div>
+      <div id="loadingIndicator" class="loading-indicator" role="status" aria-live="polite" hidden>
+        <div class="loading-heading">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <span id="loadingMessage" class="loading-message">กำลังโหลดข้อมูล...</span>
+          <span id="loadingElapsed" class="loading-elapsed">0 วินาที</span>
+        </div>
+        <div class="loading-track" role="progressbar" aria-label="กำลังโหลดข้อมูล"></div>
+      </div>
+      <p id="status" role="status"></p>
+      <div id="calendar"></div>
+      <aside class="legend" aria-labelledby="legendTitle">
+        <h2 id="legendTitle">หมายเหตุสีวัน</h2>
+        <div class="legend-item"><span class="swatch swatch-government"></span><span>วันหยุดราชการ</span></div>
+        <div class="legend-item"><span class="swatch swatch-weekend"></span><span>วันเสาร์/อาทิตย์</span></div>
+        <div class="legend-item"><span class="swatch swatch-special"></span><span>วันสำคัญอื่นๆ</span></div>
+        <div class="legend-item"><span class="swatch swatch-today"></span><span>วันปัจจุบัน (วันนี้)</span></div>
+      </aside>
+    </section>
+  </main>
+
+  <div id="holidayModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <section class="modal-card">
+      <h2 id="modalTitle">แก้ไขวันหยุดพิเศษ</h2>
+      <div class="auth-row">
+        <input id="adminCode" type="password" placeholder="รหัสยืนยันการแก้ไข" autocomplete="current-password">
+        <select id="modalYear" aria-label="เลือกปีสำหรับวันหยุด"></select>
+        <button id="addHolidayRow" class="button button-primary" type="button">เพิ่ม</button>
+      </div>
+      <div id="holidayRows"></div>
+      <p id="saveStatus" role="status"></p>
+      <div class="modal-actions">
+        <button id="saveHolidaysBtn" class="button button-primary" type="button">บันทึก</button>
+        <button id="closeHolidayModal" class="button" type="button">ปิด</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MONTH_NAMES = [
+      'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+      'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+    ];
+    const WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+    const today = new Date();
+    let month = today.getMonth() + 1;
+    let year = today.getFullYear();
+    let selectedClinic = 'all';
+    let appointments = {};
+    let holidayOverrides = {};
+    let requestNumber = 0;
+
+    const calendarEl = document.getElementById('calendar');
+    const statusEl = document.getElementById('status');
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const loadingMessage = document.getElementById('loadingMessage');
+    const loadingElapsed = document.getElementById('loadingElapsed');
+    const monthSelect = document.getElementById('monthSelect');
+    const yearSelect = document.getElementById('yearSelect');
+    const clinicSelect = document.getElementById('clinicSelect');
+    const modal = document.getElementById('holidayModal');
+    const holidayRows = document.getElementById('holidayRows');
+    const modalYear = document.getElementById('modalYear');
+    const saveStatus = document.getElementById('saveStatus');
+    let loadingTimer = null;
+    let loadingStartedAt = 0;
+    let audioContext = null;
+    let audioUnlocking = false;
+    let completionSoundPending = false;
+
+    MONTH_NAMES.forEach(function(name, index) {
+      const option = document.createElement('option');
+      option.value = String(index + 1);
+      option.textContent = name;
+      monthSelect.appendChild(option);
+    });
+    for (let y = today.getFullYear() - 3; y <= today.getFullYear() + 5; y++) {
+      addYearOption(yearSelect, y);
+      addYearOption(modalYear, y);
+    }
+    monthSelect.value = String(month);
+    yearSelect.value = String(year);
+    modalYear.value = String(year);
+
+    function addYearOption(select, value) {
+      if (Array.from(select.options).some(function(option) {
+        return Number(option.value) === value;
+      })) return;
+      const option = document.createElement('option');
+      option.value = String(value);
+      option.textContent = String(value + 543);
+      select.appendChild(option);
+    }
+
+    function pad2(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    function getGovHolidays(selectedYear) {
+      const holidays = {};
+      const fixed = {
+        '01-01': 'วันขึ้นปีใหม่',
+        '02-14': 'วันวาเลนไทน์ (ไม่ใช่วันหยุดราชการ)',
+        '04-06': 'วันจักรี',
+        '04-13': 'วันสงกรานต์ (เริ่ม)',
+        '04-14': 'วันสงกรานต์',
+        '04-15': 'วันสงกรานต์ (สิ้นสุด)',
+        '05-01': 'วันแรงงานแห่งชาติ',
+        '05-04': 'วันฉัตรมงคล / วันพระราชพิธี',
+        '07-28': 'วันเฉลิมพระชนมพรรษา รัชกาลที่ ๑๐',
+        '08-12': 'วันแม่แห่งชาติ',
+        '10-13': 'วันคล้ายวันสวรรคต ร.9',
+        '10-23': 'วันปิยมหาราช',
+        '12-05': 'วันพ่อแห่งชาติ / วันเฉลิมพระชนมพรรษา',
+        '12-10': 'วันรัฐธรรมนูญ',
+        '12-31': 'วันสิ้นปี',
+        '01-16': 'วันครู (ตัวอย่าง)',
+        '02-03': 'วันทหารผ่านศึก (ตัวอย่าง)'
+      };
+      Object.keys(fixed).forEach(function(key) {
+        holidays[selectedYear + '-' + key] = fixed[key];
+      });
+      Object.keys(holidayOverrides).forEach(function(date) {
+        holidays[date] = holidayOverrides[date];
+      });
+      return holidays;
+    }
+
+    function getSpecialDays(selectedYear) {
+      const days = {};
+      days[selectedYear + '-02-14'] = 'วันวาเลนไทน์';
+      days[selectedYear + '-03-13'] = 'วันช้างไทย';
+      days[selectedYear + '-06-05'] = 'วันสิ่งแวดล้อมโลก';
+      days[selectedYear + '-11-20'] = 'วันเด็กสากล';
+      return days;
+    }
+
+    function updateClinicOptions() {
+      const oldValue = selectedClinic;
+      const counts = {};
+      Object.keys(appointments).forEach(function(date) {
+        appointments[date].clinics.forEach(function(item) {
+          counts[item.clinic_name] = (counts[item.clinic_name] || 0) + item.count;
+        });
+      });
+      clinicSelect.replaceChildren();
+      const allOption = document.createElement('option');
+      allOption.value = 'all';
+      allOption.textContent = 'ทุกคลินิก';
+      clinicSelect.appendChild(allOption);
+      Object.keys(counts).sort(function(a, b) {
+        return counts[b] - counts[a] || a.localeCompare(b);
+      }).forEach(function(name) {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name + ' (' + counts[name] + ')';
+        clinicSelect.appendChild(option);
+      });
+      selectedClinic = Object.prototype.hasOwnProperty.call(counts, oldValue) ? oldValue : 'all';
+      clinicSelect.value = selectedClinic;
+    }
+
+    function setCalendarLoading(isLoading, message) {
+      window.clearInterval(loadingTimer);
+      calendarEl.setAttribute('aria-busy', String(isLoading));
+      loadingIndicator.hidden = !isLoading;
+      if (!isLoading) return;
+
+      loadingStartedAt = Date.now();
+      loadingMessage.textContent = message;
+      loadingElapsed.textContent = 'ใช้เวลา 0 วินาที';
+      loadingTimer = window.setInterval(function() {
+        const seconds = Math.floor((Date.now() - loadingStartedAt) / 1000);
+        loadingElapsed.textContent = 'ใช้เวลา ' + seconds + ' วินาที';
+      }, 1000);
+    }
+
+    function loadAndRenderCalendar() {
+      const currentRequest = ++requestNumber;
+      statusEl.textContent = '';
+      statusEl.classList.remove('error');
+      setCalendarLoading(true, 'กำลังโหลดข้อมูล...');
+      google.script.run
+        .withSuccessHandler(function(data) {
+          if (currentRequest !== requestNumber) return;
+          appointments = data.appointments || {};
+          holidayOverrides = data.holidayOverrides || {};
+          updateClinicOptions();
+          loadingMessage.textContent = 'ได้รับข้อมูลแล้ว กำลังแสดงปฏิทิน...';
+          renderCalendar(true);
+          setCalendarLoading(false);
+          playCompletionSound();
+        })
+        .withFailureHandler(function(error) {
+          if (currentRequest !== requestNumber) return;
+          setCalendarLoading(false);
+          appointments = {};
+          holidayOverrides = {};
+          statusEl.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + error.message;
+          statusEl.classList.add('error');
+          renderCalendar();
+        })
+        .getCalendarData(month, year);
+    }
+
+    function renderCalendar(animate) {
+      const govHolidays = getGovHolidays(year);
+      const specialDays = getSpecialDays(year);
+      const firstDay = new Date(year, month - 1, 1).getDay();
+      const lastDate = new Date(year, month, 0).getDate();
+      const table = document.createElement('table');
+      table.className = animate ? 'calendar-table calendar-enter' : 'calendar-table';
+      const head = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      WEEKDAYS.forEach(function(day) {
+        const th = document.createElement('th');
+        th.textContent = day;
+        headRow.appendChild(th);
+      });
+      head.appendChild(headRow);
+      table.appendChild(head);
+
+      const body = document.createElement('tbody');
+      let row = document.createElement('tr');
+      for (let blank = 0; blank < firstDay; blank++) {
+        const cell = document.createElement('td');
+        cell.className = 'empty';
+        row.appendChild(cell);
+      }
+
+      for (let day = 1; day <= lastDate; day++) {
+        const date = year + '-' + pad2(month) + '-' + pad2(day);
+        const cell = document.createElement('td');
+        cell.dataset.date = date;
+        const weekday = new Date(year, month - 1, day).getDay();
+        if (weekday === 0 || weekday === 6) cell.classList.add('calendar-holiday');
+        if (govHolidays[date]) cell.classList.add('calendar-govholiday');
+        if (specialDays[date]) cell.classList.add('calendar-specialday');
+        if (date === today.getFullYear() + '-' + pad2(today.getMonth() + 1) + '-' + pad2(today.getDate())) {
+          cell.classList.add('calendar-today');
+        }
+
+        const dayNumber = document.createElement('div');
+        dayNumber.className = 'calendar-day';
+        dayNumber.textContent = String(day);
+        cell.appendChild(dayNumber);
+        const dayAppointments = appointments[date];
+        const clinicAppointment = dayAppointments && dayAppointments.clinics.find(function(item) {
+          return item.clinic_name === selectedClinic;
+        });
+        const count = selectedClinic === 'all'
+          ? (dayAppointments ? dayAppointments.total : 0)
+          : (clinicAppointment ? clinicAppointment.count : 0);
+        const countLabel = document.createElement('div');
+        countLabel.className = 'calendar-count';
+        countLabel.textContent = count + ' คน';
+        cell.appendChild(countLabel);
+
+        const holidayLabel = govHolidays[date] || specialDays[date];
+        if (holidayLabel) {
+          const label = document.createElement('div');
+          label.className = 'holiday-label';
+          label.textContent = holidayLabel;
+          cell.appendChild(label);
+        }
+        cell.addEventListener('click', function(event) {
+          event.stopPropagation();
+          toggleDayDetails(cell, date);
+        });
+        row.appendChild(cell);
+        if ((firstDay + day) % 7 === 0 && day !== lastDate) {
+          body.appendChild(row);
+          row = document.createElement('tr');
+        }
+      }
+
+      if (row.children.length) {
+        while (row.children.length < 7) {
+          const cell = document.createElement('td');
+          cell.className = 'empty';
+          row.appendChild(cell);
+        }
+        body.appendChild(row);
+      }
+      if (animate) {
+        Array.from(body.rows).forEach(function(calendarRow, index) {
+          calendarRow.style.animationDelay = (index * 45) + 'ms';
+        });
+      }
+      table.appendChild(body);
+      calendarEl.replaceChildren(table);
+    }
+
+    function toggleDayDetails(cell, date) {
+      if (document.querySelector('.calendar-popup-backdrop')) {
+        closeDayDetails();
+        return;
+      }
+
+      const table = cell.closest('.calendar-table');
+      if (table) table.classList.remove('calendar-enter');
+      cell.classList.add('calendar-popup-open');
+
+      const backdrop = document.createElement('div');
+      backdrop.className = 'calendar-popup-backdrop';
+      backdrop.addEventListener('click', function(event) {
+        if (event.target === backdrop) closeDayDetails();
+      });
+
+      const popup = document.createElement('div');
+      popup.className = 'calendar-popup';
+      popup.addEventListener('click', function(event) { event.stopPropagation(); });
+      popup.setAttribute('role', 'dialog');
+      popup.setAttribute('aria-modal', 'true');
+      popup.setAttribute('aria-labelledby', 'calendarPopupTitle');
+
+      const header = document.createElement('div');
+      header.className = 'calendar-popup-header';
+      const title = document.createElement('h3');
+      title.id = 'calendarPopupTitle';
+      title.textContent = 'รายละเอียด ' + date;
+      header.appendChild(title);
+      const closeButton = document.createElement('button');
+      closeButton.className = 'calendar-popup-close';
+      closeButton.type = 'button';
+      closeButton.setAttribute('aria-label', 'ปิดรายละเอียด');
+      closeButton.textContent = '×';
+      closeButton.addEventListener('click', function(event) {
+        event.stopPropagation();
+        closeDayDetails();
+      });
+      header.appendChild(closeButton);
+      popup.appendChild(header);
+
+      const list = document.createElement('ul');
+      const details = appointments[date];
+      const filtered = details ? details.clinics.filter(function(item) {
+        return selectedClinic === 'all' || item.clinic_name === selectedClinic;
+      }) : [];
+      if (filtered.length) {
+        filtered.forEach(function(item, index) {
+          const li = document.createElement('li');
+          li.textContent = item.clinic_name + ': ' + item.count + ' คน';
+          li.style.animationDelay = (index * 55) + 'ms';
+          list.appendChild(li);
+        });
+      } else {
+        const li = document.createElement('li');
+        li.textContent = 'ไม่มีนัดหมาย';
+        list.appendChild(li);
+      }
+      const holiday = getGovHolidays(year)[date] || getSpecialDays(year)[date];
+      if (holiday) {
+        const li = document.createElement('li');
+        li.textContent = 'วันสำคัญ: ' + holiday;
+        list.appendChild(li);
+      }
+      popup.appendChild(list);
+      backdrop.appendChild(popup);
+      document.body.appendChild(backdrop);
+      window.requestAnimationFrame(function() {
+        if (backdrop.isConnected) backdrop.classList.add('open');
+      });
+    }
+
+    function closeDayDetails() {
+      const backdrop = document.querySelector('.calendar-popup-backdrop');
+      if (!backdrop || backdrop.classList.contains('closing')) return;
+      document.querySelectorAll('.calendar-popup-open').forEach(function(cell) {
+        cell.classList.remove('calendar-popup-open');
+      });
+      backdrop.classList.remove('open');
+      backdrop.classList.add('closing');
+      const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 0
+        : 240;
+      window.setTimeout(function() {
+        backdrop.remove();
+      }, delay);
+    }
+
+    function playCompletionSound() {
+      if (!audioContext || audioContext.state !== 'running') {
+        completionSoundPending = true;
+        statusEl.textContent = 'โหลดเสร็จแล้ว แตะหรือคลิกหน้าเว็บเพื่อเปิดเสียงแจ้งเตือน';
+        statusEl.classList.remove('error');
+        return;
+      }
+
+      completionSoundPending = false;
+      statusEl.textContent = '';
+      const startAt = audioContext.currentTime;
+      [659.25, 783.99].forEach(function(frequency, index) {
+        const noteStart = startAt + index * 0.13;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(frequency, noteStart);
+        gain.gain.setValueAtTime(0.0001, noteStart);
+        gain.gain.exponentialRampToValueAtTime(0.12, noteStart + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.2);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(noteStart);
+        oscillator.stop(noteStart + 0.21);
+      });
+    }
+
+    function unlockCompletionSound() {
+      if (audioUnlocking) return;
+      if (audioContext && audioContext.state === 'running') {
+        if (completionSoundPending) playCompletionSound();
+        return;
+      }
+
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        statusEl.textContent = 'เบราว์เซอร์นี้ไม่รองรับเสียงแจ้งเตือน';
+        statusEl.classList.add('error');
+        return;
+      }
+
+      try {
+        audioContext = audioContext || new AudioContextClass();
+        audioUnlocking = true;
+        audioContext.resume().then(function() {
+          audioUnlocking = false;
+          if (audioContext.state === 'running') {
+            if (completionSoundPending) playCompletionSound();
+          } else {
+            statusEl.textContent = 'เปิดเสียงไม่สำเร็จ ตรวจสอบการตั้งค่าเสียงของเบราว์เซอร์';
+            statusEl.classList.add('error');
+          }
+        }).catch(function() {
+          audioUnlocking = false;
+          statusEl.textContent = 'เปิดเสียงไม่สำเร็จ ตรวจสอบการตั้งค่าเสียงของเบราว์เซอร์';
+          statusEl.classList.add('error');
+        });
+      } catch (error) {
+        audioUnlocking = false;
+        statusEl.textContent = 'เปิดเสียงไม่สำเร็จ ตรวจสอบการตั้งค่าเสียงของเบราว์เซอร์';
+        statusEl.classList.add('error');
+      }
+    }
+
+    function prepareCompletionAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass || audioContext) return;
+      try {
+        audioContext = new AudioContextClass();
+      } catch (error) {
+        audioContext = null;
+      }
+    }
+
+    function addHolidayRow(date, description) {
+      const row = document.createElement('div');
+      row.className = 'holiday-row';
+      const dateInput = document.createElement('input');
+      dateInput.type = 'date';
+      dateInput.value = date;
+      dateInput.setAttribute('aria-label', 'วันที่หยุด');
+      const descriptionInput = document.createElement('input');
+      descriptionInput.type = 'text';
+      descriptionInput.maxLength = 200;
+      descriptionInput.placeholder = 'รายละเอียดวันหยุด';
+      descriptionInput.value = description || '';
+      descriptionInput.setAttribute('aria-label', 'รายละเอียดวันหยุด');
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'delete-row';
+      deleteButton.textContent = 'ลบ';
+      deleteButton.addEventListener('click', function() { row.remove(); });
+      row.append(dateInput, descriptionInput, deleteButton);
+      holidayRows.appendChild(row);
+    }
+
+    function renderHolidayRows(selectedYear) {
+      holidayRows.replaceChildren();
+      const prefix = selectedYear + '-' + pad2(month) + '-';
+      const dates = Object.keys(holidayOverrides).filter(function(date) {
+        return date.indexOf(prefix) === 0;
+      }).sort();
+      dates.forEach(function(date) {
+        addHolidayRow(date, holidayOverrides[date]);
+      });
+      if (!dates.length) addHolidayRow('', '');
+    }
+
+    function openHolidayEditor() {
+      addYearOption(modalYear, year);
+      modalYear.value = String(year);
+      document.getElementById('adminCode').value = '';
+      saveStatus.textContent = '';
+      saveStatus.classList.remove('error');
+      modal.classList.add('open');
+      renderHolidayRows(year);
+    }
+
+    document.getElementById('prevMonth').addEventListener('click', function() {
+      month--;
+      if (month < 1) { month = 12; year--; }
+      monthSelect.value = String(month);
+      addYearOption(yearSelect, year);
+      yearSelect.value = String(year);
+      selectedClinic = clinicSelect.value;
+      loadAndRenderCalendar();
+    });
+    document.getElementById('nextMonth').addEventListener('click', function() {
+      month++;
+      if (month > 12) { month = 1; year++; }
+      monthSelect.value = String(month);
+      addYearOption(yearSelect, year);
+      yearSelect.value = String(year);
+      selectedClinic = clinicSelect.value;
+      loadAndRenderCalendar();
+    });
+    monthSelect.addEventListener('change', function() {
+      month = Number(this.value);
+      selectedClinic = clinicSelect.value;
+      loadAndRenderCalendar();
+    });
+    yearSelect.addEventListener('change', function() {
+      year = Number(this.value);
+      selectedClinic = clinicSelect.value;
+      loadAndRenderCalendar();
+    });
+    clinicSelect.addEventListener('change', function() {
+      selectedClinic = this.value;
+      renderCalendar(false);
+    });
+    document.addEventListener('pointerdown', unlockCompletionSound, true);
+    document.addEventListener('keydown', unlockCompletionSound, true);
+    prepareCompletionAudio();
+    document.getElementById('editHolidaysBtn').addEventListener('click', openHolidayEditor);
+    document.getElementById('closeHolidayModal').addEventListener('click', function() {
+      modal.classList.remove('open');
+    });
+    modal.addEventListener('click', function(event) {
+      if (event.target === modal) modal.classList.remove('open');
+    });
+    document.getElementById('addHolidayRow').addEventListener('click', function() {
+      addHolidayRow('', '');
+    });
+    modalYear.addEventListener('change', function() {
+      renderHolidayRows(Number(this.value));
+    });
+    document.getElementById('saveHolidaysBtn').addEventListener('click', function() {
+      const entries = Array.from(holidayRows.querySelectorAll('.holiday-row')).map(function(row) {
+        return {
+          date: row.querySelector('input[type="date"]').value,
+          description: row.querySelector('input[type="text"]').value.trim()
+        };
+      }).filter(function(entry) {
+        return entry.date || entry.description;
+      });
+      const adminCode = document.getElementById('adminCode').value.trim();
+      if (!adminCode) {
+        saveStatus.textContent = 'กรุณาใส่รหัสยืนยันการแก้ไข';
+        saveStatus.classList.add('error');
+        return;
+      }
+      if (entries.some(function(entry) { return !entry.date || !entry.description; })) {
+        saveStatus.textContent = 'กรุณาระบุวันที่และรายละเอียดให้ครบทุกแถว';
+        saveStatus.classList.add('error');
+        return;
+      }
+      const dates = entries.map(function(entry) { return entry.date; });
+      if (new Set(dates).size !== dates.length) {
+        saveStatus.textContent = 'มีวันที่ซ้ำกัน กรุณาตรวจสอบรายการ';
+        saveStatus.classList.add('error');
+        return;
+      }
+      saveStatus.textContent = 'กำลังบันทึก...';
+      saveStatus.classList.add('loading');
+      saveStatus.classList.remove('error');
+      document.getElementById('saveHolidaysBtn').disabled = true;
+      google.script.run
+        .withSuccessHandler(function() {
+          saveStatus.classList.remove('loading');
+          document.getElementById('saveHolidaysBtn').disabled = false;
+          saveStatus.textContent = 'บันทึกวันหยุดเรียบร้อย';
+          loadAndRenderCalendar();
+          window.setTimeout(function() { modal.classList.remove('open'); }, 500);
+        })
+        .withFailureHandler(function(error) {
+          saveStatus.classList.remove('loading');
+          document.getElementById('saveHolidaysBtn').disabled = false;
+          saveStatus.textContent = error.message || 'บันทึกไม่สำเร็จ';
+          saveStatus.classList.add('error');
+        })
+        .saveHolidayOverrides(
+          Number(modalYear.value),
+          month,
+          entries,
+          adminCode
+        );
+    });
+    document.addEventListener('click', closeDayDetails);
+
+    loadAndRenderCalendar();
+  </script>
+</body>
+</html>
