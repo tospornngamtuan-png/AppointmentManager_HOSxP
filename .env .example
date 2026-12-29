@@ -4,11 +4,11 @@ MYSQL_USER=your_mysql_user
 MYSQL_PASSWORD=your_mysql_password
 MYSQL_DATABASE=your_mysql_database
 
-APPS_SCRIPT_WEB_APP_URL=https://script.google.com/macros/s/AKfycbysfR_eUY4yGNy0wgkzHb513U-eIlInhodt_GaujJt477Gb4XVBoOHPfrhqyfEGH7Mpug/exec
+APPS_SCRIPT_WEB_APP_URL=url google app script web app
 CALENDAR_WEBSITE_URL=https://your-domain.example/calendar.php
 APPS_SCRIPT_SYNC_TOKEN=use_the_same_value_as_the_SYNC_TOKEN_script_property
 APPS_SCRIPT_BOT_TOKEN=generate_a_long_random_secret_set_as_BOT_API_TOKEN
 
 DISCORD_BOT_TOKEN=regenerate_the_bot_token_before_use
-DISCORD_GUILD_ID=1587392293357224109
-DISCORD_CHANNEL_ID=1587392294250749994
+DISCORD_GUILD_ID=identifier of your Discord server
+DISCORD_CHANNEL_ID=identifier of your Discord channel
